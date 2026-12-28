@@ -1,4 +1,4 @@
-const CACHE = 'loyalty-wallet-shell-v5';
+const CACHE = 'loyalty-wallet-shell-v6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
