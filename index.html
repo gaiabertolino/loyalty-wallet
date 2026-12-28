@@ -112,15 +112,15 @@ async function readNumberWithOCR(file){
    tessedit_pageseg_mode:'6'
   });
   const text=result?.data?.text||'';
-  const matches=[...text.matchAll(/(?:\\d[\\d\\s-]{8,}\\d)/g)]
-   .map(m=>m[0].replace(/\\D/g,''))
+  const matches=[...text.matchAll(/(?:\d[\d\s-]{8,}\d)/g)]
+   .map(m=>m[0].replace(/\D/g,''))
    .filter(v=>v.length>=10&&v.length<=24)
    .sort((a,b)=>Math.abs(a.length-16)-Math.abs(b.length-16));
   return matches[0]||'';
  }catch(_){return ''}
 }
 async function prepareScreenshot(file){
- let brand=prompt('Which brand or store is this loyalty card for?\\nFor example: Tesco, Boots, Lidl, Sephora.','');
+ let brand=prompt('Which brand or store is this loyalty card for?\nFor example: Tesco, Boots, Lidl, Sephora.','');
  if(brand===null)return null;brand=brand.trim();if(!brand){alert('Please enter the store or brand name.');return null}
  let number=await readBarcode(file);
  if(!number){
