@@ -35,7 +35,7 @@ dialog::backdrop{background:#10182899}.modal{padding:19px;overflow:auto;max-heig
 .hint{font-size:12px;color:var(--muted);line-height:1.45}.modal-actions{display:flex;gap:8px;margin-top:17px}.modal-actions button{flex:1}
 #detailPhotos{display:grid;gap:10px}.detail-art{height:190px;border-radius:16px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;color:white;background:linear-gradient(135deg,var(--brand-a,#172554),var(--brand-b,#536dfe));box-shadow:0 10px 24px #17255422}.detail-art .brand-mark{font-size:32px;font-weight:850;letter-spacing:-1px}.detail-art .brand-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.85}.detail-art .brand-bars{height:42px;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 4px,#fff 4px 5px,transparent 5px 8px);opacity:.95;border-radius:3px}.detailphoto{width:100%;max-height:55vh;object-fit:contain;background:#f0f2f6;border-radius:12px}
 .barcode{background:white;border:1px dashed #aab4c5;border-radius:12px;padding:15px;text-align:center;margin-top:12px;overflow-wrap:anywhere}
-.barcode strong{font:600 19px ui-monospace,monospace;letter-spacing:1px}.barcode svg{display:block;width:100%;height:auto;max-height:120px;margin:10px auto 4px}.security-note{background:#fff8e8;border:1px solid #f1dfae;padding:11px 13px;border-radius:12px;margin:0 0 14px;font-size:12px;color:#70551b;line-height:1.45}
+.barcode strong{font:600 19px ui-monospace,monospace;letter-spacing:1px}.barcode svg{display:block;width:100%;height:auto;max-height:120px;margin:10px auto 4px}
 footer{text-align:center;color:#8a93a5;font-size:11px;margin-top:22px}
 .hidden{display:none!important}
 </style>
@@ -49,7 +49,6 @@ footer{text-align:center;color:#8a93a5;font-size:11px;margin-top:22px}
   <input class="hidden" id="bulkFiles" type="file" accept="image/*" multiple>
  </div>
  <input id="search" class="search" placeholder="Search cards…" aria-label="Search cards" autocomplete="off">
- <div class="security-note">Your cards are stored in this browser on this device. This version does not yet encrypt the local archive with a separate key. Do not store information here that you would not want saved on this phone.</div>
  <div id="count" class="hint" style="margin:0 2px 10px"></div>
  <section id="cards" class="grid"></section>
  <footer>Your card details and photos are stored on this device.</footer>
@@ -106,17 +105,38 @@ async function readBarcode(file){
 async function readNumberWithOCR(file){
  if(!window.Tesseract)return '';
  try{
-  const result=await Tesseract.recognize(file,'eng',{
+  const bitmap=await createImageBitmap(file);
+  const w=bitmap.width,h=bitmap.height;
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+  ctx.drawImage(bitmap,0,0);bitmap.close?.();
+  const full=await Tesseract.recognize(canvas,'eng',{
+   logger:()=>{},
+   tessedit_char_whitelist:'0123456789 -',
+   tessedit_pageseg_mode:'11'
+  });
+  const extract=result=>{
+   const text=result?.data?.text||'';
+   const patterns=[...text.matchAll(/(?:\\d[\\d\\s-]{8,}\\d)/g)].map(m=>m[0].replace(/\\D/g,''));
+   return patterns.filter(v=>v.length>=10&&v.length<=24).sort((a,b)=>Math.abs(a.length-16)-Math.abs(b.length-16))[0]||'';
+  };
+  let found=extract(full);
+  if(found)return found;
+  // Try the lower-middle region, where loyalty-card numbers are commonly printed.
+  const crop=document.createElement('canvas');
+  crop.width=Math.round(w*.92);crop.height=Math.round(h*.58);
+  const cc=crop.getContext('2d');
+  cc.fillStyle='#fff';cc.fillRect(0,0,crop.width,crop.height);
+  cc.drawImage(canvas,Math.round(w*.04),Math.round(h*.25),Math.round(w*.92),Math.round(h*.58),0,0,crop.width,crop.height);
+  const focused=await Tesseract.recognize(crop,'eng',{
    logger:()=>{},
    tessedit_char_whitelist:'0123456789 -',
    tessedit_pageseg_mode:'6'
   });
-  const text=result?.data?.text||'';
-  const matches=[...text.matchAll(/(?:\d[\d\s-]{8,}\d)/g)]
-   .map(m=>m[0].replace(/\D/g,''))
-   .filter(v=>v.length>=10&&v.length<=24)
-   .sort((a,b)=>Math.abs(a.length-16)-Math.abs(b.length-16));
-  return matches[0]||'';
+  found=extract(focused);
+  return found;
  }catch(_){return ''}
 }
 async function prepareScreenshot(file){
