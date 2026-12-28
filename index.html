@@ -25,7 +25,7 @@ input,textarea{width:100%;padding:13px;border:1px solid var(--line);border-radiu
 .search{margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
 .card{background:white;border:1px solid var(--line);border-radius:17px;padding:10px;box-shadow:0 3px 12px #1725540a;min-width:0}
 .thumb{height:104px;background:#eef1f7;border-radius:11px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#778198;font-size:12px}
-.thumb img{width:100%;height:100%;object-fit:cover}.card h3{font-size:14px;margin:9px 0 3px;overflow-wrap:anywhere}
+.thumb img{width:100%;height:100%;object-fit:cover}.brand-art{width:100%;height:100%;padding:12px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:white;background:linear-gradient(135deg,var(--brand-a,#172554),var(--brand-b,#536dfe));border-radius:11px;overflow:hidden}.brand-art .brand-mark{font-size:22px;font-weight:850;letter-spacing:-1px}.brand-art .brand-sub{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;opacity:.85}.brand-art .brand-bars svg,.detail-art .brand-bars svg{display:block;width:100%;height:100%;max-height:42px}.brand-art .brand-bars{height:27px;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 4px,#fff 4px 5px,transparent 5px 8px);opacity:.9;border-radius:2px}.card h3{font-size:14px;margin:9px 0 3px;overflow-wrap:anywhere}
 .card small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
 .card .open{margin-top:9px;width:100%;padding:9px}
 .empty{text-align:center;padding:35px 20px;color:var(--muted);background:white;border:1px dashed #cbd3e1;border-radius:18px}
@@ -33,7 +33,7 @@ dialog{border:0;border-radius:22px;padding:0;width:min(92vw,480px);max-height:88
 dialog::backdrop{background:#10182899}.modal{padding:19px;overflow:auto;max-height:88vh}.modal h2{margin:0 0 15px;font-size:20px}
 .field{margin:12px 0}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
 .hint{font-size:12px;color:var(--muted);line-height:1.45}.modal-actions{display:flex;gap:8px;margin-top:17px}.modal-actions button{flex:1}
-#detailPhotos{display:grid;gap:10px}.detailphoto{width:100%;max-height:55vh;object-fit:contain;background:#f0f2f6;border-radius:12px}
+#detailPhotos{display:grid;gap:10px}.detail-art{height:190px;border-radius:16px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;color:white;background:linear-gradient(135deg,var(--brand-a,#172554),var(--brand-b,#536dfe));box-shadow:0 10px 24px #17255422}.detail-art .brand-mark{font-size:32px;font-weight:850;letter-spacing:-1px}.detail-art .brand-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.85}.detail-art .brand-bars{height:42px;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 4px,#fff 4px 5px,transparent 5px 8px);opacity:.95;border-radius:3px}.detailphoto{width:100%;max-height:55vh;object-fit:contain;background:#f0f2f6;border-radius:12px}
 .barcode{background:white;border:1px dashed #aab4c5;border-radius:12px;padding:15px;text-align:center;margin-top:12px;overflow-wrap:anywhere}
 .barcode strong{font:600 19px ui-monospace,monospace;letter-spacing:1px}.barcode svg{display:block;width:100%;height:auto;max-height:120px;margin:10px auto 4px}.security-note{background:#fff8e8;border:1px solid #f1dfae;padding:11px 13px;border-radius:12px;margin:0 0 14px;font-size:12px;color:#70551b;line-height:1.45}
 footer{text-align:center;color:#8a93a5;font-size:11px;margin-top:22px}
@@ -49,6 +49,7 @@ footer{text-align:center;color:#8a93a5;font-size:11px;margin-top:22px}
   <input class="hidden" id="bulkFiles" type="file" accept="image/*" multiple>
  </div>
  <input id="search" class="search" placeholder="Search cards…" aria-label="Search cards" autocomplete="off">
+ <div class="security-note">Your cards are stored in this browser on this device. This version does not yet encrypt the local archive with a separate key. Do not store information here that you would not want saved on this phone.</div>
  <div id="count" class="hint" style="margin:0 2px 10px"></div>
  <section id="cards" class="grid"></section>
  <footer>Your card details and photos are stored on this device.</footer>
@@ -86,7 +87,7 @@ function render(){
  if(!list.length){$('cards').innerHTML=`<div class="empty" style="grid-column:1/-1"><div style="font-size:32px;margin-bottom:8px">▤</div><b>${cards.length?'No matching cards':'Your wallet is empty'}</b><p class="hint">${cards.length?'Try another search.':'Add a card with your camera or import multiple screenshots.'}</p></div>`;return}
  list.sort((a,b)=>a.name.localeCompare(b.name,'it'));
  for(const c of list){let el=document.createElement('article');el.className='card';let thumb=document.createElement('div');thumb.className='thumb';
-  if(c.photos?.[0]){let im=document.createElement('img');im.src=imgURL(c.photos[0]);thumb.append(im)}else thumb.textContent='No photo';
+  if(c.brand||c.generated){thumb.append(makeBrandArt(c,false))}else if(c.photos?.[0]){let im=document.createElement('img');im.src=imgURL(c.photos[0]);thumb.append(im)}else thumb.textContent='No photo';
   let h=document.createElement('h3');h.textContent=c.name;let small=document.createElement('small');small.textContent=c.number||`${c.photos?.length||0} foto`;
   let b=document.createElement('button');b.className='open';b.textContent='Open card';b.onclick=()=>showDetail(c.id);
   el.append(thumb,h,small,b);$('cards').append(el)}
@@ -94,10 +95,29 @@ function render(){
 function openNew(){editing=null;pendingPhotos=[];$('editTitle').textContent='New card';$('cardForm').reset();$('editDialog').showModal()}
 function editCard(id){let c=cards.find(x=>x.id===id);if(!c)return;editing=id;pendingPhotos=c.photos||[];$('editTitle').textContent='Edit card';$('name').value=c.name;$('number').value=c.number||'';$('notes').value=c.notes||'';$('photos').value='';$('editDialog').showModal();$('detailDialog').close()}
 $('addBtn').onclick=openNew;$('cancelEdit').onclick=()=>$('editDialog').close();$('search').oninput=render;
-$('photos').onchange=async e=>{pendingPhotos=pendingPhotos.concat(await Promise.all([...e.target.files].map(f=>shrink(f))))};
-$('cardForm').onsubmit=async e=>{e.preventDefault();let old=cards.find(x=>x.id===editing);let number=$('number').value.trim().toUpperCase();if(number&&!/^[0-9A-Z .\-$\/+%]+$/.test(number)){alert('This number contains characters that are not supported by Code 39.');return}await put({id:editing||uid(),name:$('name').value.trim(),number,notes:$('notes').value.trim(),photos:pendingPhotos,created:old?.created||Date.now()});$('editDialog').close();await refresh()};
+$('photos').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;const data=await prepareScreenshot(file);if(!data){e.target.value='';return}pendingPhotos=[];$('name').value=data.brand;$('number').value=data.number||'';$('notes').value='';$('photos').value='';alert('Lovely! Your screenshot will not be saved. We will create a digital card for '+data.brand+'. Tap Save card to add it to your wallet.');};
+$('cardForm').onsubmit=async e=>{e.preventDefault();let old=cards.find(x=>x.id===editing);let number=$('number').value.trim().toUpperCase();if(number&&!/^[0-9A-Z .\-$\/+%]+$/.test(number)){alert('This number contains characters that are not supported by Code 39.');return}await put({id:editing||uid(),name:$('name').value.trim(),brand:$('name').value.trim(),number,notes:$('notes').value.trim(),generated:true,photos:[],created:old?.created||Date.now()});$('editDialog').close();await refresh()};
 async function shrink(file){return new Promise(resolve=>{let fr=new FileReader();fr.onload=()=>{let im=new Image();im.onload=()=>{let max=1700,scale=Math.min(1,max/Math.max(im.width,im.height)),w=Math.round(im.width*scale),h=Math.round(im.height*scale),cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);cv.toBlob(b=>resolve(b||file),'image/jpeg',.84)};im.onerror=()=>resolve(file);im.src=fr.result};fr.onerror=()=>resolve(file);fr.readAsDataURL(file)})}
-$('bulkFiles').onchange=async e=>{let files=[...e.target.files];for(let f of files){let blob=await shrink(f);let name=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()|| 'New card';await put({id:uid(),name,number:'',notes:'',photos:[blob],created:Date.now()})}e.target.value='';await refresh();alert(`${files.length} ${files.length===1?'photo imported':'photos imported'}. You can rename each card by opening it and selecting Edit.`)};
+async function readBarcode(file){
+ if(!('BarcodeDetector' in window))return '';
+ try{const detector=new BarcodeDetector();const bitmap=await createImageBitmap(file);const found=await detector.detect(bitmap);bitmap.close?.();return found[0]?.rawValue||''}catch(_){return ''}
+}
+async function prepareScreenshot(file){
+ let brand=prompt('Which brand or store is this loyalty card for?\nFor example: Tesco, Boots, Lidl, Sephora.','');
+ if(brand===null)return null;brand=brand.trim();if(!brand){alert('Please enter the store or brand name.');return null}
+ let number=await readBarcode(file);
+ if(!number){number=prompt('Enter the barcode number shown on the screenshot (if available). You can leave this blank and add it later.','')||''}
+ number=number.trim().toUpperCase();
+ if(number&&!/^[0-9A-Z .\-$\/+%]+$/.test(number)){alert('That barcode value cannot be rendered in Code 39. The card will be saved without a barcode.');number=''}
+ return {brand,number};
+}
+function makeBrandArt(card,detail){
+ const palettes=[['#142c6e','#5278e8'],['#12634b','#42a987'],['#6d2d7d','#bd72b7'],['#9b4a13','#e99a46'],['#24364d','#71839c']];
+ let hash=[...(card.brand||card.name||'')].reduce((a,ch)=>a+ch.charCodeAt(0),0),colors=palettes[hash%palettes.length];
+ let el=document.createElement('div');el.className=detail?'detail-art':'brand-art';el.style.setProperty('--brand-a',colors[0]);el.style.setProperty('--brand-b',colors[1]);
+ let top=document.createElement('div'),mark=document.createElement('div'),sub=document.createElement('div'),bars=document.createElement('div');mark.className='brand-mark';mark.textContent=card.brand||card.name;sub.className='brand-sub';sub.textContent='LOYALTY MEMBERSHIP';bars.className='brand-bars';top.append(mark,sub);if(card.number&&/^[0-9A-Z .\-$\/+%]+$/.test(card.number)){bars.style.background='white';bars.style.padding='3px 7px';bars.append(code39Svg(card.number))}el.append(top,bars);return el;
+}
+$('bulkFiles').onchange=async e=>{let files=[...e.target.files];let added=0;for(let f of files){const data=await prepareScreenshot(f);if(!data)continue;await put({id:uid(),name:data.brand,brand:data.brand,number:data.number||'',notes:'',generated:true,photos:[],created:Date.now()});added++}e.target.value='';await refresh();if(added)alert(`${added} ${added===1?'digital card was':'digital cards were'} created. Your original screenshots were not saved.`)};
 
 // Code 39 generato localmente: nessuna libreria o richiesta di rete.
 const C39={
@@ -106,7 +126,7 @@ const C39={
 'K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn','P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn',
 'U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn','Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn',' ':'nwwnnnwnn','$':'nwnwnwnnn','/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn','*':'nwnnwnwnn'};
 function code39Svg(value){let seq='*'+value+'*',x=8,parts=[];for(let ch of seq){let pattern=C39[ch];for(let i=0;i<pattern.length;i++){let w=pattern[i]==='w'?3:1;if(i%2===0)parts.push(`<rect x="${x}" y="2" width="${w}" height="72"/>`);x+=w}x+=1}let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${x+8} 76`);svg.setAttribute('role','img');svg.setAttribute('aria-label',`Code 39 barcode ${value}`);svg.innerHTML=parts.join('');return svg}
-function showDetail(id){viewing=id;let c=cards.find(x=>x.id===id);$('detailName').textContent=c.name;$('detailPhotos').innerHTML='';(c.photos||[]).forEach(blob=>{let im=document.createElement('img');im.className='detailphoto';im.src=imgURL(blob);$('detailPhotos').append(im)});$('detailBarcode').innerHTML='';if(c.number){let code=c.number.trim().toUpperCase();let allowed=/^[0-9A-Z .\-$\/+%]+$/;if(allowed.test(code)){let box=document.createElement('div');box.className='barcode';let cap=document.createElement('div');cap.className='hint';cap.textContent='BARCODE · CODE 39';let svg=code39Svg(code);let strong=document.createElement('strong');strong.textContent=code;box.append(cap,svg,strong);$('detailBarcode').append(box)}else{$('detailBarcode').textContent='To generate a barcode, use only numbers, letters A–Z, and these symbols: space . - $ / + %.'}}$('detailNotes').textContent=c.notes||'';$('detailDialog').showModal()}
+function showDetail(id){viewing=id;let c=cards.find(x=>x.id===id);$('detailName').textContent=c.name;$('detailPhotos').innerHTML='';if(c.brand||c.generated){$('detailPhotos').append(makeBrandArt(c,true))}else{(c.photos||[]).forEach(blob=>{let im=document.createElement('img');im.className='detailphoto';im.src=imgURL(blob);$('detailPhotos').append(im)})};$('detailBarcode').innerHTML='';if(c.number){let code=c.number.trim().toUpperCase();let allowed=/^[0-9A-Z .\-$\/+%]+$/;if(allowed.test(code)){let box=document.createElement('div');box.className='barcode';let cap=document.createElement('div');cap.className='hint';cap.textContent='YOUR DIGITAL BARCODE · CODE 39';let svg=code39Svg(code);let strong=document.createElement('strong');strong.textContent=code;box.append(cap,svg,strong);$('detailBarcode').append(box)}else{$('detailBarcode').textContent='To generate a barcode, use only numbers, letters A–Z, and these symbols: space . - $ / + %.'}}$('detailNotes').textContent=c.notes||'';$('detailDialog').showModal()}
 $('closeDetail').onclick=()=>$('detailDialog').close();$('editExisting').onclick=()=>editCard(viewing);
 $('deleteCard').onclick=async()=>{if(confirm('Delete this card and its photos?')){await remove(viewing);$('detailDialog').close();await refresh()}};
 (async()=>{try{db=await openDB();await refresh()}catch(e){$('cards').innerHTML='<div class="empty">Unable to open local storage in this browser.</div>'}})();
