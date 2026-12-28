@@ -149,7 +149,7 @@ async function prepareScreenshot(file){
  }
  if(!number){number=prompt('We could not read the number automatically. Enter the barcode number if available, or leave blank.','')||''}
  number=number.trim().toUpperCase();
- if(number&&!/^[0-9A-Z .\\-$\\/+%]+$/.test(number)){alert('That barcode value cannot be rendered in Code 39. The card will be saved without a barcode.');number=''}
+ if(number&&!/^[0-9A-Z .$/+%-]+$/.test(number)){alert('That barcode value cannot be rendered in Code 39. The card will be saved without a barcode.');number=''}
  return {brand,number};
 }
 function makeBrandArt(card,detail){
