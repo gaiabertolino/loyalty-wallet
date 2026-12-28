@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172554">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Loyalty Wallet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Loyalty Wallet</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#667085;--line:#e5e9f0;--blue:#2547a5;--bg:#f4f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:linear-gradient(135deg,#172554,#3154b7);color:white;padding:calc(20px + env(safe-area-inset-top)) 18px 22px;border-radius:0 0 24px 24px}
+h1{font-size:25px;margin:0 0 5px}header p{margin:0;color:#dce5ff;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 15px 40px}
+.actions{display:flex;gap:9px;margin:0 0 15px;flex-wrap:wrap}
+button,.filebtn{border:0;border-radius:13px;padding:12px 15px;background:var(--blue);color:white;font-weight:650;font-size:14px;cursor:pointer}
+button.secondary,.filebtn.secondary{background:white;color:var(--blue);border:1px solid var(--line)}
+input,textarea{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:white;font:inherit;color:var(--ink)}
+.search{margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.card{background:white;border:1px solid var(--line);border-radius:17px;padding:10px;box-shadow:0 3px 12px #1725540a;min-width:0}
+.thumb{height:104px;background:#eef1f7;border-radius:11px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#778198;font-size:12px}
+.thumb img{width:100%;height:100%;object-fit:cover}.card h3{font-size:14px;margin:9px 0 3px;overflow-wrap:anywhere}
+.card small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.card .open{margin-top:9px;width:100%;padding:9px}
+.empty{text-align:center;padding:35px 20px;color:var(--muted);background:white;border:1px dashed #cbd3e1;border-radius:18px}
+dialog{border:0;border-radius:22px;padding:0;width:min(92vw,480px);max-height:88vh;box-shadow:0 20px 70px #0b153455}
+dialog::backdrop{background:#10182899}.modal{padding:19px;overflow:auto;max-height:88vh}.modal h2{margin:0 0 15px;font-size:20px}
+.field{margin:12px 0}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
+.hint{font-size:12px;color:var(--muted);line-height:1.45}.modal-actions{display:flex;gap:8px;margin-top:17px}.modal-actions button{flex:1}
+#detailPhotos{display:grid;gap:10px}.detailphoto{width:100%;max-height:55vh;object-fit:contain;background:#f0f2f6;border-radius:12px}
+.barcode{background:white;border:1px dashed #aab4c5;border-radius:12px;padding:15px;text-align:center;margin-top:12px;overflow-wrap:anywhere}
+.barcode strong{font:600 19px ui-monospace,monospace;letter-spacing:1px}.barcode svg{display:block;width:100%;height:auto;max-height:120px;margin:10px auto 4px}.security-note{background:#fff8e8;border:1px solid #f1dfae;padding:11px 13px;border-radius:12px;margin:0 0 14px;font-size:12px;color:#70551b;line-height:1.45}
+footer{text-align:center;color:#8a93a5;font-size:11px;margin-top:22px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Loyalty Wallet</h1><p>Your loyalty cards, always within reach.</p></header>
+<main>
+ <div class="actions">
+  <button id="addBtn">＋ Add card</button>
+  <label class="filebtn secondary" for="bulkFiles">＋ Import multiple photos</label>
+  <input class="hidden" id="bulkFiles" type="file" accept="image/*" multiple>
+ </div>
+ <input id="search" class="search" placeholder="Search cards…" aria-label="Search cards" autocomplete="off">
+ <div class="security-note">Your cards are stored in this browser on this device. This version does not yet encrypt the local archive with a separate key. Do not store information here that you would not want saved on this phone.</div>
+ <div id="count" class="hint" style="margin:0 2px 10px"></div>
+ <section id="cards" class="grid"></section>
+ <footer>Your card details and photos are stored on this device.</footer>
+</main>
+
+<dialog id="editDialog"><div class="modal">
+ <h2 id="editTitle">New card</h2>
+ <form id="cardForm">
+  <div class="field"><label for="name">Store / card name</label><input id="name" required placeholder="e.g. Grocery store"></div>
+  <div class="field"><label for="number">Card number (optional)</label><input id="number" autocomplete="off" autocapitalize="characters" placeholder="Numbers or letters A–Z" maxlength="32"><div class="hint">The number you enter will be rendered as a Code 39 barcode. The store scanner must support this format.</div></div>
+  <div class="field"><label for="photos">Card photos (front, back, or screenshots)</label><input id="photos" type="file" accept="image/*" capture="environment" multiple><div class="hint">You can select multiple images or take a photo. To add several screenshots at once, use “Import multiple photos”.</div></div>
+  <div class="field"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" placeholder="Expiry date, cardholder…" ></textarea></div>
+  <div class="modal-actions"><button type="button" class="secondary" id="cancelEdit">Cancel</button><button type="submit">Save card</button></div>
+ </form>
+</div></dialog>
+
+<dialog id="detailDialog"><div class="modal">
+ <h2 id="detailName"></h2><div id="detailPhotos"></div><div id="detailBarcode"></div><p id="detailNotes" class="hint"></p>
+ <div class="modal-actions"><button id="editExisting" class="secondary">Edit</button><button id="deleteCard" class="secondary">Delete</button><button id="closeDetail">Close</button></div>
+</div></dialog>
+<script>
+const DB='wallet-cards-v1', STORE='cards'; let db, cards=[], editing=null, viewing=null, pendingPhotos=[];
+const $=id=>document.getElementById(id);
+function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function allCards(){return new Promise((resolve,reject)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function put(c){return new Promise((resolve,reject)=>{let r=db.transaction(STORE,'readwrite').objectStore(STORE).put(c);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function remove(id){return new Promise((resolve,reject)=>{let r=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
+function imgURL(blob){return URL.createObjectURL(blob)}
+async function refresh(){cards=await allCards();render()}
+function render(){
+ let q=$('search').value.toLowerCase(), list=cards.filter(c=>(c.name+' '+(c.number||'')).toLowerCase().includes(q));
+ $('count').textContent=`${cards.length} ${cards.length===1?'card saved':'cards saved'}`;
+ $('cards').innerHTML='';
+ if(!list.length){$('cards').innerHTML=`<div class="empty" style="grid-column:1/-1"><div style="font-size:32px;margin-bottom:8px">▤</div><b>${cards.length?'No matching cards':'Your wallet is empty'}</b><p class="hint">${cards.length?'Try another search.':'Add a card with your camera or import multiple screenshots.'}</p></div>`;return}
+ list.sort((a,b)=>a.name.localeCompare(b.name,'it'));
+ for(const c of list){let el=document.createElement('article');el.className='card';let thumb=document.createElement('div');thumb.className='thumb';
+  if(c.photos?.[0]){let im=document.createElement('img');im.src=imgURL(c.photos[0]);thumb.append(im)}else thumb.textContent='No photo';
+  let h=document.createElement('h3');h.textContent=c.name;let small=document.createElement('small');small.textContent=c.number||`${c.photos?.length||0} foto`;
+  let b=document.createElement('button');b.className='open';b.textContent='Open card';b.onclick=()=>showDetail(c.id);
+  el.append(thumb,h,small,b);$('cards').append(el)}
+}
+function openNew(){editing=null;pendingPhotos=[];$('editTitle').textContent='New card';$('cardForm').reset();$('editDialog').showModal()}
+function editCard(id){let c=cards.find(x=>x.id===id);if(!c)return;editing=id;pendingPhotos=c.photos||[];$('editTitle').textContent='Edit card';$('name').value=c.name;$('number').value=c.number||'';$('notes').value=c.notes||'';$('photos').value='';$('editDialog').showModal();$('detailDialog').close()}
+$('addBtn').onclick=openNew;$('cancelEdit').onclick=()=>$('editDialog').close();$('search').oninput=render;
+$('photos').onchange=async e=>{pendingPhotos=pendingPhotos.concat(await Promise.all([...e.target.files].map(f=>shrink(f))))};
+$('cardForm').onsubmit=async e=>{e.preventDefault();let old=cards.find(x=>x.id===editing);let number=$('number').value.trim().toUpperCase();if(number&&!/^[0-9A-Z .\-$\/+%]+$/.test(number)){alert('This number contains characters that are not supported by Code 39.');return}await put({id:editing||uid(),name:$('name').value.trim(),number,notes:$('notes').value.trim(),photos:pendingPhotos,created:old?.created||Date.now()});$('editDialog').close();await refresh()};
+async function shrink(file){return new Promise(resolve=>{let fr=new FileReader();fr.onload=()=>{let im=new Image();im.onload=()=>{let max=1700,scale=Math.min(1,max/Math.max(im.width,im.height)),w=Math.round(im.width*scale),h=Math.round(im.height*scale),cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);cv.toBlob(b=>resolve(b||file),'image/jpeg',.84)};im.onerror=()=>resolve(file);im.src=fr.result};fr.onerror=()=>resolve(file);fr.readAsDataURL(file)})}
+$('bulkFiles').onchange=async e=>{let files=[...e.target.files];for(let f of files){let blob=await shrink(f);let name=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()|| 'New card';await put({id:uid(),name,number:'',notes:'',photos:[blob],created:Date.now()})}e.target.value='';await refresh();alert(`${files.length} ${files.length===1?'photo imported':'photos imported'}. You can rename each card by opening it and selecting Edit.`)};
+
+// Code 39 generato localmente: nessuna libreria o richiesta di rete.
+const C39={
+'0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw','5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn',
+'A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn','F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn',
+'K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn','P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn',
+'U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn','Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn',' ':'nwwnnnwnn','$':'nwnwnwnnn','/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn','*':'nwnnwnwnn'};
+function code39Svg(value){let seq='*'+value+'*',x=8,parts=[];for(let ch of seq){let pattern=C39[ch];for(let i=0;i<pattern.length;i++){let w=pattern[i]==='w'?3:1;if(i%2===0)parts.push(`<rect x="${x}" y="2" width="${w}" height="72"/>`);x+=w}x+=1}let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${x+8} 76`);svg.setAttribute('role','img');svg.setAttribute('aria-label',`Code 39 barcode ${value}`);svg.innerHTML=parts.join('');return svg}
+function showDetail(id){viewing=id;let c=cards.find(x=>x.id===id);$('detailName').textContent=c.name;$('detailPhotos').innerHTML='';(c.photos||[]).forEach(blob=>{let im=document.createElement('img');im.className='detailphoto';im.src=imgURL(blob);$('detailPhotos').append(im)});$('detailBarcode').innerHTML='';if(c.number){let code=c.number.trim().toUpperCase();let allowed=/^[0-9A-Z .\-$\/+%]+$/;if(allowed.test(code)){let box=document.createElement('div');box.className='barcode';let cap=document.createElement('div');cap.className='hint';cap.textContent='BARCODE · CODE 39';let svg=code39Svg(code);let strong=document.createElement('strong');strong.textContent=code;box.append(cap,svg,strong);$('detailBarcode').append(box)}else{$('detailBarcode').textContent='To generate a barcode, use only numbers, letters A–Z, and these symbols: space . - $ / + %.'}}$('detailNotes').textContent=c.notes||'';$('detailDialog').showModal()}
+$('closeDetail').onclick=()=>$('detailDialog').close();$('editExisting').onclick=()=>editCard(viewing);
+$('deleteCard').onclick=async()=>{if(confirm('Delete this card and its photos?')){await remove(viewing);$('detailDialog').close();await refresh()}};
+(async()=>{try{db=await openDB();await refresh()}catch(e){$('cards').innerHTML='<div class="empty">Unable to open local storage in this browser.</div>'}})();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
