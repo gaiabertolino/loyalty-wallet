@@ -71,6 +71,7 @@ footer{text-align:center;color:#8a93a5;font-size:11px;margin-top:22px}
 </div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 const DB='wallet-cards-v1', STORE='cards'; let db, cards=[], editing=null, viewing=null, pendingPhotos=[];
 const $=id=>document.getElementById(id);
@@ -101,13 +102,34 @@ $('photos').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;co
 $('cardForm').onsubmit=async e=>{e.preventDefault();let old=cards.find(x=>x.id===editing);let number=$('number').value.trim().toUpperCase();if(number&&!/^[0-9A-Z .\-$\/+%]+$/.test(number)){alert('This number contains characters that are not supported by Code 39.');return}await put({id:editing||uid(),name:$('name').value.trim(),brand:$('name').value.trim(),number,codeType:selectedCodeType,notes:$('notes').value.trim(),generated:true,photos:[],created:old?.created||Date.now()});$('editDialog').close();await refresh()};
 async function shrink(file){return new Promise(resolve=>{let fr=new FileReader();fr.onload=()=>{let im=new Image();im.onload=()=>{let max=1700,scale=Math.min(1,max/Math.max(im.width,im.height)),w=Math.round(im.width*scale),h=Math.round(im.height*scale),cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);cv.toBlob(b=>resolve(b||file),'image/jpeg',.84)};im.onerror=()=>resolve(file);im.src=fr.result};fr.onerror=()=>resolve(file);fr.readAsDataURL(file)})}
 async function readBarcode(file){
- if(!('BarcodeDetector' in window))return null;
- try{
-  const detector=new BarcodeDetector({formats:['qr_code','code_128','code_39','ean_13','ean_8','upc_a','upc_e','itf','codabar','data_matrix','pdf417','aztec']});
-  const bitmap=await createImageBitmap(file),found=await detector.detect(bitmap);bitmap.close?.();
-  if(!found.length)return null;
-  return {value:found[0].rawValue||'',type:found[0].format==='qr_code'?'qr':'barcode'};
- }catch(_){return null}
+ // First try the browser's native detector for QR codes and common barcodes.
+ if('BarcodeDetector' in window){
+  try{
+   const detector=new BarcodeDetector({formats:['qr_code','code_128','code_39','ean_13','ean_8','upc_a','upc_e','itf','codabar','data_matrix','pdf417','aztec']});
+   const bitmap=await createImageBitmap(file),found=await detector.detect(bitmap);bitmap.close?.();
+   if(found.length)return {value:found[0].rawValue||'',type:found[0].format==='qr_code'?'qr':'barcode'};
+  }catch(_){}
+ }
+ // Safari/iPhone fallback: decode QR codes from the image with jsQR.
+ if(window.jsQR){
+  try{
+   const url=URL.createObjectURL(file);
+   const img=await new Promise((resolve,reject)=>{
+    const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=url;
+   });
+   URL.revokeObjectURL(url);
+   const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+   canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+   const result=jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
+   if(result?.data)return {value:result.data,type:'qr'};
+  }catch(_){}
+ }
+ return null;
 }
 async function readNumberWithOCR(file){
  if(!window.Tesseract)return '';
