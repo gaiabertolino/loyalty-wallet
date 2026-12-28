@@ -119,7 +119,7 @@ async function readNumberWithOCR(file){
   });
   const extract=result=>{
    const text=result?.data?.text||'';
-   const patterns=[...text.matchAll(/(?:\\d[\\d\\s-]{8,}\\d)/g)].map(m=>m[0].replace(/\\D/g,''));
+   const patterns=[...text.matchAll(/(?:\d[\d\s-]{8,}\d)/g)].map(m=>m[0].replace(/\D/g,''));
    return patterns.filter(v=>v.length>=10&&v.length<=24).sort((a,b)=>Math.abs(a.length-16)-Math.abs(b.length-16))[0]||'';
   };
   let found=extract(full);
