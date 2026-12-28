@@ -160,7 +160,18 @@ function makeBrandArt(card,detail){
  const palettes=[['#142c6e','#5278e8'],['#12634b','#42a987'],['#6d2d7d','#bd72b7'],['#9b4a13','#e99a46'],['#24364d','#71839c']];
  let hash=[...(card.brand||card.name||'')].reduce((a,ch)=>a+ch.charCodeAt(0),0),colors=palettes[hash%palettes.length];
  let el=document.createElement('div');el.className=detail?'detail-art':'brand-art';el.style.setProperty('--brand-a',colors[0]);el.style.setProperty('--brand-b',colors[1]);
- let top=document.createElement('div'),mark=document.createElement('div'),sub=document.createElement('div'),bars=document.createElement('div');mark.className='brand-mark';mark.textContent=card.brand||card.name;sub.className='brand-sub';sub.textContent='LOYALTY MEMBERSHIP';bars.className='brand-bars';top.append(mark,sub);if(card.number&&/^[0-9A-Z .\-$\/+%]+$/.test(card.number)){bars.style.background='white';bars.style.padding='3px 7px';bars.append(code39Svg(card.number))}el.append(top,bars);return el;
+ let top=document.createElement('div'),mark=document.createElement('div'),sub=document.createElement('div'),bars=document.createElement('div');
+ mark.className='brand-mark';mark.textContent=card.brand||card.name;
+ sub.className='brand-sub';sub.textContent='LOYALTY MEMBERSHIP';
+ bars.className='brand-bars';top.append(mark,sub);
+ if(card.number&&card.codeType==='qr'&&window.QRCode){
+  bars.style.background='white';bars.style.padding='5px';bars.style.height=detail?'132px':'72px';
+  bars.style.width=detail?'132px':'72px';bars.style.alignSelf='center';
+  new QRCode(bars,{text:card.number,width:detail?120:64,height:detail?120:64,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+ }else if(card.number&&/^[0-9A-Z .\\-$\\/+%]+$/i.test(card.number)){
+  bars.style.background='white';bars.style.padding='3px 7px';bars.append(code39Svg(card.number));
+ }
+ el.append(top,bars);return el;
 }
 $('bulkFiles').onchange=async e=>{let files=[...e.target.files];let added=0;for(let f of files){const data=await prepareScreenshot(f);if(!data)continue;await put({id:uid(),name:data.brand,brand:data.brand,number:data.number||'',codeType:data.codeType,notes:'',generated:true,photos:[],created:Date.now()});added++}e.target.value='';await refresh();if(added)alert(`${added} ${added===1?'digital card was':'digital cards were'} created. Your original screenshots were not saved.`)};
 
