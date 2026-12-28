@@ -1,40 +1,49 @@
+<div align="center">
+
 # Loyalty Wallet
 
-A privacy-focused, iPhone-friendly progressive web app for keeping loyalty cards in one place.
+### Your loyalty cards, all in one place.
 
-## Features
+A simple, beautiful way to keep your store cards close at hand — right on your iPhone.
 
-- Add card photos using the camera or import existing images and screenshots.
-- Keep front and back photos together.
-- Save a card name, optional number, and notes.
-- Search saved cards.
-- Render a locally generated Code 39 barcode from a supported card number.
-- Use the app offline after its static files have been cached by the service worker.
+[**Open Loyalty Wallet**](https://gaiabertolino.github.io/loyalty-wallet/)
 
-## Privacy and security
+![Loyalty Wallet preview](screenshots/app-preview.png)
 
-- Card details and images are stored in the browser's IndexedDB on the user's device.
-- The app does not intentionally send card data, images, or card numbers to a remote server.
-- No accounts, analytics, advertising trackers, or cloud synchronization are included.
-- The service worker caches only the app's static files.
-- A public source-code repository contains the app code, not users' locally stored cards.
+**Add cards · Find them quickly · Keep them with you**
 
-**Security limitation:** this is an early-stage PWA. It does not currently implement application-level encryption, Face ID / Touch ID access control, encrypted backups, or an independent security audit. IndexedDB is browser storage, not a dedicated encrypted vault. Access to stored data also depends on the security of the device and browser. Do not use this version for highly sensitive information.
+</div>
 
-## Barcodes
+---
 
-The entered number is rendered locally as Code 39 without an external library or network request. The store's scanner must support Code 39. This does not reproduce the original barcode symbology of every loyalty card. For best compatibility, keep a photo of the original card barcode as well.
+## What you can do
 
-## Install on iPhone
+- **Keep your cards together** — bring your loyalty cards into one handy wallet.
+- **Add a card in seconds** — take a picture or import a screenshot.
+- **Recognise barcodes** — the app can try to read a barcode from your image. If it cannot, you can enter the number yourself.
+- **Give every card a name** — tell the app whether it is Tesco, Boots, Lidl, or another store.
+- **Enjoy a tidy wallet** — your cards are displayed as clean digital designs and sorted alphabetically.
+- **Keep your details on your device** — your saved card information stays in your browser on your iPhone.
 
-1. Host the app files on an HTTPS web server.
-2. Open the website in Safari on the iPhone.
-3. Tap **Share → Add to Home Screen**.
+## Add it to your iPhone
 
-## Development
+1. Open [Loyalty Wallet](https://gaiabertolino.github.io/loyalty-wallet/) in **Safari**.
+2. Tap the **Share** icon at the bottom of the screen.
+3. Choose **Add to Home Screen**.
+4. Keep the name **Loyalty Wallet** and tap **Add**.
 
-There are no runtime third-party dependencies. Serve the files from localhost or HTTPS to test service-worker behavior and PWA installation.
+That’s it! You’ll find Loyalty Wallet on your Home Screen, ready to open like an app.
 
-## License
+## A little note about privacy
 
-MIT. See [LICENSE](LICENSE).
+Your card details are kept on your device. Barcode reading may depend on your browser and the quality of the image, so please check the result before using it in store.
+
+---
+
+<div align="center">
+
+Made with care by **gaiabertolino**
+
+© 2026 gaiabertolino
+
+</div>
