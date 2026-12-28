@@ -70,6 +70,7 @@ footer{text-align:center;color:#8a93a5;font-size:11px;margin-top:22px}
  <h2 id="detailName"></h2><div id="detailPhotos"></div><div id="detailBarcode"></div><p id="detailNotes" class="hint"></p>
  <div class="modal-actions"><button id="editExisting" class="secondary">Edit</button><button id="deleteCard" class="secondary">Delete</button><button id="closeDetail">Close</button></div>
 </div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 const DB='wallet-cards-v1', STORE='cards'; let db, cards=[], editing=null, viewing=null, pendingPhotos=[];
 const $=id=>document.getElementById(id);
@@ -102,13 +103,33 @@ async function readBarcode(file){
  if(!('BarcodeDetector' in window))return '';
  try{const detector=new BarcodeDetector();const bitmap=await createImageBitmap(file);const found=await detector.detect(bitmap);bitmap.close?.();return found[0]?.rawValue||''}catch(_){return ''}
 }
+async function readNumberWithOCR(file){
+ if(!window.Tesseract)return '';
+ try{
+  const result=await Tesseract.recognize(file,'eng',{
+   logger:()=>{},
+   tessedit_char_whitelist:'0123456789 -',
+   tessedit_pageseg_mode:'6'
+  });
+  const text=result?.data?.text||'';
+  const matches=[...text.matchAll(/(?:\\d[\\d\\s-]{8,}\\d)/g)]
+   .map(m=>m[0].replace(/\\D/g,''))
+   .filter(v=>v.length>=10&&v.length<=24)
+   .sort((a,b)=>Math.abs(a.length-16)-Math.abs(b.length-16));
+  return matches[0]||'';
+ }catch(_){return ''}
+}
 async function prepareScreenshot(file){
- let brand=prompt('Which brand or store is this loyalty card for?\nFor example: Tesco, Boots, Lidl, Sephora.','');
+ let brand=prompt('Which brand or store is this loyalty card for?\\nFor example: Tesco, Boots, Lidl, Sephora.','');
  if(brand===null)return null;brand=brand.trim();if(!brand){alert('Please enter the store or brand name.');return null}
  let number=await readBarcode(file);
- if(!number){number=prompt('Enter the barcode number shown on the screenshot (if available). You can leave this blank and add it later.','')||''}
+ if(!number){
+  number=await readNumberWithOCR(file);
+  if(number)alert('We found a possible card number automatically. Please check it before saving.');
+ }
+ if(!number){number=prompt('We could not read the number automatically. Enter the barcode number if available, or leave blank.','')||''}
  number=number.trim().toUpperCase();
- if(number&&!/^[0-9A-Z .\-$\/+%]+$/.test(number)){alert('That barcode value cannot be rendered in Code 39. The card will be saved without a barcode.');number=''}
+ if(number&&!/^[0-9A-Z .\\-$\\/+%]+$/.test(number)){alert('That barcode value cannot be rendered in Code 39. The card will be saved without a barcode.');number=''}
  return {brand,number};
 }
 function makeBrandArt(card,detail){
